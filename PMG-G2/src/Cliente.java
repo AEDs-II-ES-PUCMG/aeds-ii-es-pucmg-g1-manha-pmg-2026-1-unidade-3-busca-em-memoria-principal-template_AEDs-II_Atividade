@@ -12,17 +12,15 @@ public class Cliente {
      * do contador estático ultimoID (e incremente o contador).
      */
     public Cliente (String nome) {
-
-    	// TODO: implementar
-
+        setNome(nome);
+        this.documento = ultimoID++;
     }
 
     /**
      * TODO: retorne o nome do cliente.
      */
     public String getNome() {
-    	// TODO: implementar
-    	return null;
+        return this.nome;
     }
 
     /**
@@ -31,9 +29,18 @@ public class Cliente {
      * lance a exceção adequada (IllegalArgumentException).
      */
     public void setNome(String nome) {
+        if (nome == null) {
+            throw new IllegalArgumentException("O nome do cliente não pode ser nulo.");
+        }
+        String[] palavras = nome.trim().split("\\s+");
+        if (palavras.length < 2 || palavras[0].isEmpty()) {
+            throw new IllegalArgumentException("O nome do cliente deve conter, pelo menos, duas palavras.");
+        }
+        this.nome = nome;
+    }
 
-    	// TODO: implementar
-
+    public int getDocumento() {
+        return this.documento;
     }
 
     /**
@@ -41,8 +48,7 @@ public class Cliente {
      */
     @Override
     public String toString() {
-    	// TODO: implementar
-        return null;
+        return this.nome + " (Documento: " + this.documento + ")";
     }
 
     /**
@@ -50,7 +56,18 @@ public class Cliente {
      */
     @Override
     public int hashCode(){
-    	// TODO: implementar
-        return 0;
+        return this.documento;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        Cliente outro = (Cliente) obj;
+        return this.documento == outro.documento;
     }
 }

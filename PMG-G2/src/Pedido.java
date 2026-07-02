@@ -27,11 +27,6 @@ public class Pedido implements Comparable<Pedido> {
 	/** Cliente que realizou o pedido */
 	private Cliente cliente;
 
-	/** Construtor do pedido.
-	 *  Deve criar a lista de itens do pedido,
-	 *  armazenar a data e a forma de pagamento informadas para o pedido.
-	 *  TODO: armazene também o cliente que realizou o pedido.
-	 */
 	public Pedido(LocalDate dataPedido, int formaDePagamento, Cliente cliente) {
 
 		idPedido = ultimoID++;
@@ -39,7 +34,11 @@ public class Pedido implements Comparable<Pedido> {
 		quantItensDePedido = 0;
 		this.dataPedido = dataPedido;
 		this.formaDePagamento = formaDePagamento;
-		// TODO: implementar (armazenar o cliente recebido no atributo da classe)
+		this.cliente = cliente;
+	}
+
+	public Cliente getCliente() {
+		return cliente;
 	}
 	
 	public Lista<ItemDePedido> getItensDoPedido() {
@@ -132,7 +131,7 @@ public class Pedido implements Comparable<Pedido> {
 		
 		stringPedido.append("Data do pedido: " + formatoData.format(dataPedido) + "\n");
 
-		// TODO: implementar (adicione uma linha com o cliente do pedido, no formato "Cliente do pedido: <cliente>")
+		stringPedido.append("Cliente do pedido: " + (cliente != null ? cliente.getNome() : "null") + "\n");
 
 		stringPedido.append("Pedido com " + quantItensDePedido + " itens.\n");
 		stringPedido.append("Itens de pedido no pedido:\n");

@@ -77,10 +77,9 @@ public class App {
         System.out.println("6 - Recortar a lista de produtos, por nome");
         System.out.println("7 - Recortar a lista de produtos, por id");
         System.out.println("8 - Gravar, em arquivo, pedidos de um produto");
-        // TODO: adicione aqui as opções de menu referentes às Tarefas 4 e 5:
-        // - uma opção para exibir o histórico completo de pedidos de um cliente
-        // - uma opção para filtrar os pedidos de um cliente por valor mínimo
-        // - uma opção para exibir o ranking de clientes
+        System.out.println("9 - Exibir o histórico completo de pedidos de um cliente");
+        System.out.println("10 - Filtrar os pedidos de um cliente por valor mínimo");
+        System.out.println("11 - Exibir o ranking de clientes");
         System.out.println("0 - Finalizar");
         
         return lerOpcao("Digite sua opção: ", Integer.class);
@@ -138,11 +137,28 @@ public class App {
     	Scanner arquivo = null;
     	AVL<Integer, Cliente> clientesCadastrados = new AVL<Integer, Cliente>();
 
-    	// TODO: implementar a leitura do arquivo de clientes, seguindo o mesmo padrão usado em lerProdutos:
-    	// abra o arquivo, leia a primeira linha (quantidade de clientes), e então, para cada linha seguinte,
-    	// crie um novo Cliente com o nome lido e insira-o na árvore clientesCadastrados (chave = hashCode do cliente).
-    	// Atualize também a variável quantosClientes.
-    	// Em caso de problemas na leitura (IOException), a árvore retornada deve ser vazia.
+    	try {
+    		arquivo = new Scanner(new File(nomeArquivoDados), Charset.forName("UTF-8"));
+    		if (arquivo.hasNextLine()) {
+    			int numClientes = Integer.parseInt(arquivo.nextLine().trim());
+    			for (int i = 0; i < numClientes; i++) {
+    				if (arquivo.hasNextLine()) {
+    					String nome = arquivo.nextLine().trim();
+    					if (!nome.isEmpty()) {
+    						Cliente cliente = new Cliente(nome);
+    						clientesCadastrados.inserir(cliente.hashCode(), cliente);
+    					}
+    				}
+    			}
+    			quantosClientes = numClientes;
+    		}
+    	} catch (IOException | IllegalArgumentException e) {
+    		clientesCadastrados = new AVL<Integer, Cliente>();
+    	} finally {
+    		if (arquivo != null) {
+    			arquivo.close();
+    		}
+    	}
 
     	return clientesCadastrados;
     }
@@ -277,8 +293,12 @@ public class App {
         	// TODO: selecione aleatoriamente um cliente para este pedido.
         	// Sorteie um documento de cliente (use sorteio.nextInt(quantosClientes) + 10_000)
         	// e localize o cliente correspondente em clientesPorId.
-        	idCliente = -1;
-        	cliente = null;
+        	idCliente = sorteio.nextInt(quantosClientes) + 10_000;
+        	try {
+        		cliente = clientesPorId.pesquisar(idCliente);
+        	} catch (NoSuchElementException e) {
+        		cliente = null;
+        	}
 
         	Pedido pedido = new Pedido(LocalDate.now(), formaDePagamento, cliente);
             quantProdutos = sorteio.nextInt(8) + 1;
@@ -293,6 +313,7 @@ public class App {
 
             // TODO: vincule o cliente sorteado ao seu novo pedido na tabela hash pedidosPorCliente,
             // chamando inserirNaTabelaPedidosDoCliente(cliente, pedido).
+            inserirNaTabelaPedidosDoCliente(cliente, pedido);
         }
         return pedidos;
     }
@@ -302,12 +323,15 @@ public class App {
      * Caso o cliente ainda não possua um histórico registrado, um novo deve ser criado.
      */
     private static void inserirNaTabelaPedidosDoCliente(Cliente cliente, Pedido pedido) {
-
-    	// TODO: implementar, de forma análoga ao método inserirNaTabela(Produto, Pedido):
-    	// pesquise o histórico de pedidos do cliente em pedidosPorCliente; se ele não existir
-    	// (NoSuchElementException), crie uma nova Lista<Pedido> e insira-a na tabela associada ao cliente;
-    	// em seguida, insira o pedido na lista de histórico do cliente.
-
+    	if (cliente == null) return;
+    	Lista<Pedido> historico;
+    	try {
+    		historico = pedidosPorCliente.pesquisar(cliente);
+    	} catch (NoSuchElementException e) {
+    		historico = new Lista<>();
+    		pedidosPorCliente.inserir(cliente, historico);
+    	}
+    	historico.inserir(pedido);
     }
     
     private static void inserirNaTabela(Produto produto, Pedido pedido) {
@@ -341,40 +365,134 @@ public class App {
         }
     }
     
-    /**
-     * Lê o documento de um cliente informado pelo usuário, localiza o cliente correspondente
-     * e exibe seu histórico completo de pedidos.
-     */
+    private static void pedidosDoClienteComFiltro(double valorMinimo) {
+    	cabecalho();
+    	Integer doc = lerOpcao("Digite o documento do cliente: ", Integer.class);
+    	if (doc == null) {
+    		System.out.println("Documento inválido.");
+    		return;
+    	}
+
+    	Cliente cliente;
+    	try {
+    		cliente = clientesPorId.pesquisar(doc);
+    	} catch (NoSuchElementException e) {
+    		System.out.println("Cliente não encontrado.");
+    		return;
+    	}
+
+    	System.out.println("Cliente localizado: " + cliente);
+
+    	Lista<Pedido> historico;
+    	try {
+    		historico = pedidosPorCliente.pesquisar(cliente);
+    	} catch (NoSuchElementException e) {
+    		System.out.println("Nenhum histórico de pedidos encontrado para este cliente.");
+    		return;
+    	}
+
+    	Lista<Pedido> pedidosExibidos = historico;
+    	if (valorMinimo > 0.0) {
+    		try {
+    			pedidosExibidos = historico.filtrar(p -> p.valorFinal() > valorMinimo);
+    		} catch (IllegalStateException e) {
+    			pedidosExibidos = new Lista<>();
+    		}
+    	}
+
+    	if (pedidosExibidos.vazia()) {
+    		System.out.println("Nenhum pedido atende ao critério de valor mínimo.");
+    		return;
+    	}
+
+    	System.out.println("\nHISTÓRICO DE PEDIDOS:");
+    	System.out.println(pedidosExibidos.toString());
+
+    	int totalPedidos = pedidosExibidos.tamanho();
+    	double valorTotalGasto = 0.0;
+    	try {
+    		valorTotalGasto = pedidosExibidos.calcularValorTotal(Pedido::valorFinal);
+    	} catch (IllegalStateException e) {
+    		// empty
+    	}
+    	double valorMedio = totalPedidos > 0 ? (valorTotalGasto / totalPedidos) : 0.0;
+
+    	System.out.println("=========================================");
+    	System.out.println("RESUMO DO HISTÓRICO:");
+    	System.out.println("Número total de pedidos: " + totalPedidos);
+    	System.out.printf("Valor total gasto: R$ %.2f%n", valorTotalGasto);
+    	System.out.printf("Valor médio por pedido: R$ %.2f%n", valorMedio);
+    	System.out.println("=========================================");
+    }
+
     public static void pedidosDoCliente() {
+    	pedidosDoClienteComFiltro(0.0);
+    }
 
-    	// TODO: implementar.
-    	// 1) Leia do teclado o documento do cliente desejado.
-    	// 2) Localize o cliente correspondente na árvore clientesPorId.
-    	// 3) Pesquise o histórico de pedidos do cliente na tabela pedidosPorCliente.
-    	// 4) Exiba o cliente e seu histórico de pedidos.
-    	//
-    	// Além de exibir o histórico completo, apresente um resumo ao final: número total de
-    	// pedidos do cliente, valor total gasto e valor médio por pedido.
-    	//
-    	// Implemente ainda a opção de filtrar os pedidos por valor mínimo, informado pelo usuário:
-    	// ao selecionar essa opção no menu, o sistema deve solicitar um valor e exibir apenas os
-    	// pedidos do cliente que o superem. Dica: você pode usar o método filtrar da classe Lista,
-    	// ou adaptar a assinatura deste método para receber esse comportamento como parâmetro.
+    public static void pedidosDoClienteFiltrado() {
+    	Double valorMinimo = lerOpcao("Digite o valor mínimo para filtrar os pedidos: ", Double.class);
+    	if (valorMinimo == null) {
+    		System.out.println("Valor inválido.");
+    		return;
+    	}
+    	pedidosDoClienteComFiltro(valorMinimo);
+    }
 
+    private static class EntryRanking implements Comparable<EntryRanking> {
+        Cliente cliente;
+        int qtdPedidos;
+        double valorTotal;
+
+        public EntryRanking(Cliente cliente, int qtdPedidos, double valorTotal) {
+            this.cliente = cliente;
+            this.qtdPedidos = qtdPedidos;
+            this.valorTotal = valorTotal;
+        }
+
+        @Override
+        public int compareTo(EntryRanking outro) {
+            return Double.compare(outro.valorTotal, this.valorTotal);
+        }
     }
 
     /**
-     * TODO: implementar.
      * Percorre a tabela hash pedidosPorCliente e produz um relatório listando todos os
      * clientes que possuem ao menos dois pedidos, exibindo, para cada um: nome, documento,
      * quantidade de pedidos e valor total acumulado dos pedidos. O relatório deve ser
      * apresentado em ordem decrescente de valor total.
-     * Dica: a classe TabelaHash oferece o método paraCada(BiConsumer), que permite executar
-     * uma ação para cada par chave/valor armazenado, sem que você precise acessar diretamente
-     * sua estrutura interna.
      */
     public static void rankingClientes() {
+    	cabecalho();
+    	System.out.println("RANKING DE CLIENTES (Mínimo de 2 pedidos):");
+    	System.out.println("=========================================");
 
+    	java.util.List<EntryRanking> ranking = new java.util.ArrayList<>();
+
+    	pedidosPorCliente.paraCada((cliente, historico) -> {
+    		if (historico != null && historico.tamanho() >= 2) {
+    			double total = 0.0;
+    			try {
+    				total = historico.calcularValorTotal(Pedido::valorFinal);
+    			} catch (IllegalStateException e) {
+    				total = 0.0;
+    			}
+    			ranking.add(new EntryRanking(cliente, historico.tamanho(), total));
+    		}
+    	});
+
+    	java.util.Collections.sort(ranking);
+
+    	if (ranking.isEmpty()) {
+    		System.out.println("Nenhum cliente com 2 ou mais pedidos.");
+    	} else {
+    		for (EntryRanking entry : ranking) {
+    			System.out.printf("Nome: %-30s | Documento: %d | Pedidos: %d | Total: R$ %.2f%n",
+    					entry.cliente.getNome(),
+    					entry.cliente.getDocumento(),
+    					entry.qtdPedidos,
+    					entry.valorTotal);
+    		}
+    	}
     }
     
     public static void main(String[] args) {
@@ -404,8 +522,9 @@ public class App {
         	case 6 -> recortarProdutosNome(produtosCadastradosPorNome); 
         	case 7 -> recortarProdutosId(produtosCadastradosPorId); 
         	case 8 -> pedidosDoProduto();
-        	// TODO: adicione aqui os cases correspondentes às novas opções do menu (Tarefas 4 e 5),
-        	// chamando pedidosDoCliente() e rankingClientes()
+        	case 9 -> pedidosDoCliente();
+        	case 10 -> pedidosDoClienteFiltrado();
+        	case 11 -> rankingClientes();
             case 0 -> System.out.println("FLW VLW OBG VLT SMP.");
             }
             pausa();
