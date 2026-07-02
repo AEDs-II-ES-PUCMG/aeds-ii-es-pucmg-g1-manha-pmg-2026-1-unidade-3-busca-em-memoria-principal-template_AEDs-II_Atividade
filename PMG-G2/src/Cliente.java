@@ -7,17 +7,16 @@ public class Cliente {
 
     /**
      * Construtor do cliente. Cria um novo cliente a partir do nome informado.
-     * TODO: utilize obrigatoriamente o método setNome para atribuir o nome ao cliente.
-     * TODO: atribua ao cliente um número de documento gerado sequencialmente a partir
-     * do contador estático ultimoID (e incremente o contador).
+     * Utiliza o método setNome para atribuir o nome ao cliente.
+     * O documento é gerado sequencialmente a partir do contador estático ultimoID.
      */
-    public Cliente (String nome) {
+    public Cliente(String nome) {
         setNome(nome);
         this.documento = ultimoID++;
     }
 
     /**
-     * TODO: retorne o nome do cliente.
+     * Retorna o nome do cliente.
      */
     public String getNome() {
         return this.nome;
@@ -25,8 +24,8 @@ public class Cliente {
 
     /**
      * Atribui ao cliente o nome informado como parâmetro.
-     * TODO: esse nome deve conter, pelo menos, duas palavras; caso contrário,
-     * lance a exceção adequada (IllegalArgumentException).
+     * O nome deve conter pelo menos duas palavras, caso contrário
+     * uma IllegalArgumentException é lançada.
      */
     public void setNome(String nome) {
         if (nome == null) {
@@ -34,7 +33,7 @@ public class Cliente {
         }
         String[] palavras = nome.trim().split("\\s+");
         if (palavras.length < 2 || palavras[0].isEmpty()) {
-            throw new IllegalArgumentException("O nome do cliente deve conter, pelo menos, duas palavras.");
+            throw new IllegalArgumentException("O nome do cliente deve conter pelo menos duas palavras.");
         }
         this.nome = nome;
     }
@@ -44,7 +43,7 @@ public class Cliente {
     }
 
     /**
-     * TODO: retorne uma representação textual do cliente, incluindo seu nome e documento.
+     * Retorna uma representação textual do cliente, incluindo seu nome e documento.
      */
     @Override
     public String toString() {
@@ -52,10 +51,10 @@ public class Cliente {
     }
 
     /**
-     * TODO: retorne um código hash para o cliente, que corresponde a seu documento.
+     * Retorna um código hash para o cliente, que corresponde ao seu documento.
      */
     @Override
-    public int hashCode(){
+    public int hashCode() {
         return this.documento;
     }
 

@@ -290,9 +290,6 @@ public class App {
         for (int i = 0; i < quantidade; i++) {
         	formaDePagamento = sorteio.nextInt(2) + 1;
 
-        	// TODO: selecione aleatoriamente um cliente para este pedido.
-        	// Sorteie um documento de cliente (use sorteio.nextInt(quantosClientes) + 10_000)
-        	// e localize o cliente correspondente em clientesPorId.
         	idCliente = sorteio.nextInt(quantosClientes) + 10_000;
         	try {
         		cliente = clientesPorId.pesquisar(idCliente);
@@ -310,9 +307,6 @@ public class App {
                 inserirNaTabela(produto, pedido);
             }
             pedidos.inserir(pedido);
-
-            // TODO: vincule o cliente sorteado ao seu novo pedido na tabela hash pedidosPorCliente,
-            // chamando inserirNaTabelaPedidosDoCliente(cliente, pedido).
             inserirNaTabelaPedidosDoCliente(cliente, pedido);
         }
         return pedidos;
@@ -365,11 +359,11 @@ public class App {
         }
     }
     
-    private static void pedidosDoClienteComFiltro(double valorMinimo) {
+    public static void pedidosDoCliente() {
     	cabecalho();
     	Integer doc = lerOpcao("Digite o documento do cliente: ", Integer.class);
     	if (doc == null) {
-    		System.out.println("Documento inválido.");
+    		System.out.println("Documento invalido.");
     		return;
     	}
 
@@ -377,120 +371,137 @@ public class App {
     	try {
     		cliente = clientesPorId.pesquisar(doc);
     	} catch (NoSuchElementException e) {
-    		System.out.println("Cliente não encontrado.");
+    		System.out.println("Cliente nao encontrado.");
     		return;
     	}
 
-    	System.out.println("Cliente localizado: " + cliente);
+    	System.out.println("Cliente: " + cliente);
 
     	Lista<Pedido> historico;
     	try {
     		historico = pedidosPorCliente.pesquisar(cliente);
     	} catch (NoSuchElementException e) {
-    		System.out.println("Nenhum histórico de pedidos encontrado para este cliente.");
+    		System.out.println("Nenhum pedido encontrado para este cliente.");
     		return;
     	}
 
-    	Lista<Pedido> pedidosExibidos = historico;
-    	if (valorMinimo > 0.0) {
-    		try {
-    			pedidosExibidos = historico.filtrar(p -> p.valorFinal() > valorMinimo);
-    		} catch (IllegalStateException e) {
-    			pedidosExibidos = new Lista<>();
-    		}
-    	}
+    	System.out.println("\nHISTORICO DE PEDIDOS:");
+    	System.out.println(historico.toString());
 
-    	if (pedidosExibidos.vazia()) {
-    		System.out.println("Nenhum pedido atende ao critério de valor mínimo.");
-    		return;
-    	}
-
-    	System.out.println("\nHISTÓRICO DE PEDIDOS:");
-    	System.out.println(pedidosExibidos.toString());
-
-    	int totalPedidos = pedidosExibidos.tamanho();
-    	double valorTotalGasto = 0.0;
-    	try {
-    		valorTotalGasto = pedidosExibidos.calcularValorTotal(Pedido::valorFinal);
-    	} catch (IllegalStateException e) {
-    		// empty
-    	}
-    	double valorMedio = totalPedidos > 0 ? (valorTotalGasto / totalPedidos) : 0.0;
+    	int totalPedidos = historico.tamanho();
+    	double valorTotal = historico.calcularValorTotal(Pedido::valorFinal);
+    	double valorMedio = valorTotal / totalPedidos;
 
     	System.out.println("=========================================");
-    	System.out.println("RESUMO DO HISTÓRICO:");
-    	System.out.println("Número total de pedidos: " + totalPedidos);
-    	System.out.printf("Valor total gasto: R$ %.2f%n", valorTotalGasto);
-    	System.out.printf("Valor médio por pedido: R$ %.2f%n", valorMedio);
+    	System.out.println("Total de pedidos: " + totalPedidos);
+    	System.out.printf("Valor total gasto: R$ %.2f%n", valorTotal);
+    	System.out.printf("Valor medio por pedido: R$ %.2f%n", valorMedio);
     	System.out.println("=========================================");
-    }
-
-    public static void pedidosDoCliente() {
-    	pedidosDoClienteComFiltro(0.0);
     }
 
     public static void pedidosDoClienteFiltrado() {
-    	Double valorMinimo = lerOpcao("Digite o valor mínimo para filtrar os pedidos: ", Double.class);
+    	cabecalho();
+    	Double valorMinimo = lerOpcao("Digite o valor minimo para filtrar os pedidos: ", Double.class);
     	if (valorMinimo == null) {
-    		System.out.println("Valor inválido.");
+    		System.out.println("Valor invalido.");
     		return;
     	}
-    	pedidosDoClienteComFiltro(valorMinimo);
-    }
 
-    private static class EntryRanking implements Comparable<EntryRanking> {
-        Cliente cliente;
-        int qtdPedidos;
-        double valorTotal;
+    	Integer doc = lerOpcao("Digite o documento do cliente: ", Integer.class);
+    	if (doc == null) {
+    		System.out.println("Documento invalido.");
+    		return;
+    	}
 
-        public EntryRanking(Cliente cliente, int qtdPedidos, double valorTotal) {
-            this.cliente = cliente;
-            this.qtdPedidos = qtdPedidos;
-            this.valorTotal = valorTotal;
-        }
+    	Cliente cliente;
+    	try {
+    		cliente = clientesPorId.pesquisar(doc);
+    	} catch (NoSuchElementException e) {
+    		System.out.println("Cliente nao encontrado.");
+    		return;
+    	}
 
-        @Override
-        public int compareTo(EntryRanking outro) {
-            return Double.compare(outro.valorTotal, this.valorTotal);
-        }
+    	System.out.println("Cliente: " + cliente);
+
+    	Lista<Pedido> historico;
+    	try {
+    		historico = pedidosPorCliente.pesquisar(cliente);
+    	} catch (NoSuchElementException e) {
+    		System.out.println("Nenhum pedido encontrado para este cliente.");
+    		return;
+    	}
+
+    	Lista<Pedido> pedidosFiltrados = historico.filtrar(p -> p.valorFinal() > valorMinimo);
+
+    	if (pedidosFiltrados.vazia()) {
+    		System.out.println("Nenhum pedido acima de R$ " + String.format("%.2f", valorMinimo));
+    		return;
+    	}
+
+    	System.out.println("\nPEDIDOS ACIMA DE R$ " + String.format("%.2f", valorMinimo) + ":");
+    	System.out.println(pedidosFiltrados.toString());
+
+    	int totalPedidos = pedidosFiltrados.tamanho();
+    	double valorTotal = pedidosFiltrados.calcularValorTotal(Pedido::valorFinal);
+    	double valorMedio = valorTotal / totalPedidos;
+
+    	System.out.println("=========================================");
+    	System.out.println("Total de pedidos filtrados: " + totalPedidos);
+    	System.out.printf("Valor total: R$ %.2f%n", valorTotal);
+    	System.out.printf("Valor medio: R$ %.2f%n", valorMedio);
+    	System.out.println("=========================================");
     }
 
     /**
-     * Percorre a tabela hash pedidosPorCliente e produz um relatório listando todos os
-     * clientes que possuem ao menos dois pedidos, exibindo, para cada um: nome, documento,
-     * quantidade de pedidos e valor total acumulado dos pedidos. O relatório deve ser
-     * apresentado em ordem decrescente de valor total.
+     * Percorre a tabela hash pedidosPorCliente e lista todos os clientes
+     * com ao menos 2 pedidos, em ordem decrescente de valor total acumulado.
      */
     public static void rankingClientes() {
     	cabecalho();
-    	System.out.println("RANKING DE CLIENTES (Mínimo de 2 pedidos):");
+    	System.out.println("RANKING DE CLIENTES (minimo de 2 pedidos):");
     	System.out.println("=========================================");
 
-    	java.util.List<EntryRanking> ranking = new java.util.ArrayList<>();
+    	java.util.ArrayList<Cliente> clientes = new java.util.ArrayList<>();
+    	java.util.ArrayList<Double> totais = new java.util.ArrayList<>();
+    	java.util.ArrayList<Integer> quantidades = new java.util.ArrayList<>();
 
     	pedidosPorCliente.paraCada((cliente, historico) -> {
     		if (historico != null && historico.tamanho() >= 2) {
-    			double total = 0.0;
-    			try {
-    				total = historico.calcularValorTotal(Pedido::valorFinal);
-    			} catch (IllegalStateException e) {
-    				total = 0.0;
-    			}
-    			ranking.add(new EntryRanking(cliente, historico.tamanho(), total));
+    			double total = historico.calcularValorTotal(Pedido::valorFinal);
+    			clientes.add(cliente);
+    			totais.add(total);
+    			quantidades.add(historico.tamanho());
     		}
     	});
 
-    	java.util.Collections.sort(ranking);
+    	// ordenacao bubble sort decrescente por valor total
+    	for (int i = 0; i < clientes.size() - 1; i++) {
+    		for (int j = 0; j < clientes.size() - 1 - i; j++) {
+    			if (totais.get(j) < totais.get(j + 1)) {
+    				Cliente c = clientes.get(j);
+    				clientes.set(j, clientes.get(j + 1));
+    				clientes.set(j + 1, c);
 
-    	if (ranking.isEmpty()) {
+    				double t = totais.get(j);
+    				totais.set(j, totais.get(j + 1));
+    				totais.set(j + 1, t);
+
+    				int q = quantidades.get(j);
+    				quantidades.set(j, quantidades.get(j + 1));
+    				quantidades.set(j + 1, q);
+    			}
+    		}
+    	}
+
+    	if (clientes.isEmpty()) {
     		System.out.println("Nenhum cliente com 2 ou mais pedidos.");
     	} else {
-    		for (EntryRanking entry : ranking) {
+    		for (int i = 0; i < clientes.size(); i++) {
     			System.out.printf("Nome: %-30s | Documento: %d | Pedidos: %d | Total: R$ %.2f%n",
-    					entry.cliente.getNome(),
-    					entry.cliente.getDocumento(),
-    					entry.qtdPedidos,
-    					entry.valorTotal);
+    					clientes.get(i).getNome(),
+    					clientes.get(i).getDocumento(),
+    					quantidades.get(i),
+    					totais.get(i));
     		}
     	}
     }

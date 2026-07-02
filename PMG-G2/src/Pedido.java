@@ -27,6 +27,9 @@ public class Pedido implements Comparable<Pedido> {
 	/** Cliente que realizou o pedido */
 	private Cliente cliente;
 
+	/**
+	 * Cria um novo pedido com a data, forma de pagamento e cliente informados.
+	 */
 	public Pedido(LocalDate dataPedido, int formaDePagamento, Cliente cliente) {
 
 		idPedido = ultimoID++;
